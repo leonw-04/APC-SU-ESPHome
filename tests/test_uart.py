@@ -35,8 +35,9 @@ def exercise(port, binary):
             self_test_result_polled = False
             handshakes = 0
             disconnected = False
+            injected_bytes = 0
             while time.monotonic() < deadline:
-                ready, _, _ = select.select([port, proc.stdout], [], [], 0.1)
+                ready, _, _ = select.select([port, proc.stdout], [], [], 0.02)
                 if proc.stdout in ready:
                     chunk = os.read(proc.stdout.fileno(), 8192)
                     if not chunk:
@@ -50,7 +51,7 @@ def exercise(port, binary):
                     if command == b"Y":
                         handshakes += 1
                         if handshakes == 2:
-                            assert disconnected, commands
+                            assert disconnected and injected_bytes >= 10, commands
                             replies[b"Q"] = b"08\r\n"
                             replies[b"j"] = b"0042:\r\n"
                     if command == b"Q":
@@ -74,6 +75,10 @@ def exercise(port, binary):
                             reply = b"234" + b"0" * 130 + b"\r\n"
                     if reply is not None:
                         os.write(port, reply)
+                if disconnected and handshakes == 1:
+                    # Keep RX busy until the firmware retries the handshake.
+                    os.write(port, b"\x00")
+                    injected_bytes += 1
                 if (
                     handshakes >= 2
                     and b"runtime=42" in output

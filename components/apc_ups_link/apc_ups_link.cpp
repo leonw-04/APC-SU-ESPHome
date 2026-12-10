@@ -113,7 +113,7 @@ void ApcUpsLink::setup() {
   this->status_query_ = &this->query_for_('Q', Reply::HEX);
   this->test_result_query_ = &this->query_for_('X', Reply::TEST_RESULT);
   const uint32_t now = millis();
-  this->last_tx_ = now - this->command_interval_;
+  this->last_tx_ = now - std::max(this->command_interval_, this->response_timeout_ + RX_QUIET_MS);
   this->last_rx_ = now - RX_QUIET_MS;
   this->set_disconnected_(now - this->reconnect_interval_);
 }
@@ -141,7 +141,10 @@ void ApcUpsLink::loop() {
     }
     return;
   }
-  if (this->available() || now - this->last_tx_ < this->command_interval_ || now - this->last_rx_ < RX_QUIET_MS) return;
+  const uint32_t since_tx = now - this->last_tx_;
+  const bool rx_active = this->available() || now - this->last_rx_ < RX_QUIET_MS;
+  // Give late bytes time to drain without letting a noisy RX line prevent a retry indefinitely.
+  if (since_tx < this->command_interval_ || (rx_active && since_tx < this->response_timeout_ + RX_QUIET_MS)) return;
 
   if (!this->smart_mode_) {
     if (now - this->last_handshake_ >= this->reconnect_interval_) {
