@@ -1,0 +1,79 @@
+esphome:
+  name: apc-ups
+  friendly_name: APC USV
+  min_version: 2026.11.0
+
+esp32:
+  board: esp32-c3-devkitm-1
+  framework:
+    type: esp-idf
+
+logger:
+  baud_rate: 0
+
+api:
+
+wifi:
+  ssid: "DEINE-WLAN-SSID"
+  password: "DEIN-WLAN-PASSWORT"
+
+external_components:
+  - source:
+      type: local
+      path: components
+    components: [apc_ups_link]
+
+uart:
+  id: ups_uart
+  tx_pin: GPIO4
+  rx_pin: GPIO5
+  baud_rate: 2400
+  data_bits: 8
+  parity: NONE
+  stop_bits: 1
+
+apc_ups_link:
+  uart_id: ups_uart
+  connected:
+    name: UPS-Link Verbindung
+  online:
+    name: Netzbetrieb
+  on_battery:
+    name: Batteriebetrieb
+  low_battery:
+    name: Batteriestand niedrig
+  replace_battery:
+    name: Batterie ersetzen
+  overloaded:
+    name: Ausgang überlastet
+  input_voltage:
+    name: Eingangsspannung
+  output_voltage:
+    name: Ausgangsspannung
+  frequency:
+    name: Frequenz
+  load:
+    name: Ausgangslast
+  battery_charge:
+    name: Akkuladung
+  battery_voltage:
+    name: Batteriespannung
+  runtime_remaining:
+    name: Restlaufzeit
+  internal_temperature:
+    name: Interne Temperatur
+  model:
+    name: Modell
+  firmware:
+    name: Firmware
+  last_alert:
+    name: Letztes UPS-Link-Ereignis
+  self_test_result:
+    name: Letztes Selbsttestergebnis
+  # Optional. Der Batterietest kann auf Batteriebetrieb umschalten.
+  # last_test_command:
+  #   name: Rückmeldung zum Testbefehl
+  # test_panel:
+  #   name: LEDs und Signalton testen
+  # start_self_test:
+  #   name: Batterieselbsttest starten
